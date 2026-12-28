@@ -7,27 +7,27 @@ compatibility: Requires the flygraph 2.x CLI on macOS, Linux, or Windows. Keep t
 
 # flygraph
 
-Preflight, before the first write: run `flygraph --version` and `flygraph status`.
+Preflight. Before the first write, run `flygraph --version` and `flygraph status`.
 Version 0.2.0 prints plain text. Version 2.x prints JSON. Stop when the binary is not 2.x, or when `status` reports `badVersion` or a legacy `flygraph.db` hint. When `status` reports a missing store and no legacy hint, run `flygraph init`.
 
 Flygraph is an append-only event log. The live view is a typed, leased directed multigraph folded from that log. The agent is the controller. The program has no daemon, query language, or built-in traversal.
 
 ## Mental model
 
-- **Append-only log, serialized writers.** Every write appends an event under an exclusive lock; the 12 ops terminate and never erase or rewrite history. Multiple callers can share one store; pass `--expect-last-id N` to `batch` to refuse a write if another caller wrote after event `N`. No built-in daemon, query language, traversal, derived summary, or filtered subset replay.
+- **Append-only log, serialized writers.** Every write appends an event under an exclusive lock. The 12 ops terminate and never erase or rewrite history. Multiple callers can share one store. Pass `--expect-last-id N` to `batch` to refuse a write if another caller wrote after event `N`. There is no derived summary and no filtered subset replay.
 - **Express through the vocabulary.** Use `vocab add`, multi-kind nodes, typed edges, and expiring claims. Put a related id on an edge or a claim. Keep descriptive text in `--value`. Put `node ready` state in a kind.
 - **Self-describing store.** Mint node and edge kinds. Store schema or conventions as nodes so a later caller orients from the store alone.
 - **Summary nodes.** Summarize a settled subgraph as a summary node linked to its inputs, then retire working nodes. `edge list` needs both endpoints live. Store the pre-retire sequence id on the summary node, then `edge list --src ID --as-of SEQ`. To keep live edges, tag settled nodes and filter with `--exclude-kind` or `--done-kind`.
 - **Arbitrary lease targets.** `claim acquire` leases any live node to coordinate concurrent callers.
 - **Deterministic `--as-of` cuts.** `--as-of ID` reads the exact prefix state after event `ID` without mutating the log. Map a timestamp to an id with `event list`. Pass `--now MS` to evaluate lease expiry at that clock.
 
-The default store is `$CWD/.flygraph/`. `--dir PATH` selects another store. JSON is the default stdout. Errors are JSON on stderr. Keep each command as one process. Read the JSON object. Use the exit code for the next action.
+The default store is `$CWD/.flygraph/`. `--dir PATH` selects another store. JSON is the default stdout. Errors are JSON on stderr. Run each command as one process, read the JSON object, and use the exit code.
 
-Read `flygraph --help` and `flygraph GROUP SUBCOMMAND --help` for flags. Read `docs/guide.md` in the repository for migration, topology examples, and the command reference.
+Read `flygraph --help` and `flygraph GROUP SUBCOMMAND --help` for flags. Read `docs/guide.md` for migration, topology examples, and the command reference.
 
 ## Permissions
 
-Interactive agent hosts often ask before each shell command. Allow the `flygraph` command prefix in that host. In Claude Code, allow `Bash(flygraph:*)`. Run `flygraph` as its own process. A pipe such as `flygraph node list | jq` does not match a `flygraph` command-prefix allow rule.
+Agent hosts often ask before each shell command. Allow the `flygraph` command prefix. In Claude Code, allow `Bash(flygraph:*)`. Run `flygraph` as its own process. A pipe such as `flygraph node list | jq` does not match a `flygraph` command-prefix allow rule.
 
 ## Store
 
@@ -40,13 +40,13 @@ flygraph init
 flygraph --dir ./store init
 ```
 
-`--version` on 2.x writes `{"ok":true,"name":"flygraph","version":"2.2.0"}`. `status` and `store` return the same metadata, including `formatVersion`. A missing store is exit 3. A version 1 log is `badVersion`. A directory that holds `flygraph.db`, with or without `log`, is a legacy 0.x store: every command returns exit 2 `legacyStore`. Version 2 does not convert that store. The 0.2.0 and 1.x recipes are in `docs/guide.md`.
+`--version` on 2.x writes `{"ok":true,"name":"flygraph","version":"2.2.1"}`. `status` and `store` return the same metadata, including `formatVersion`. A missing store is exit 3. A version 1 log is `badVersion`. A directory with `flygraph.db`, with or without `log`, is a legacy 0.x store: every command returns exit 2 `legacyStore`. Version 2 does not convert that store. The 0.2.0 and 1.x recipes are in `docs/guide.md`.
 
-`--now MS` sets Unix milliseconds. Use `--now` in tests. `--wait MS` waits for the store lock. `--as-of ID` reads state after event `ID`. Without `--now`, claim observers use that checkpoint time. Write commands refuse `--as-of`.
+`--now MS` sets Unix milliseconds. Use `--now` in tests. `--wait MS` waits for the store lock. Without `--now`, claim observers use the `--as-of` checkpoint time. Write commands refuse `--as-of`.
 
 ## Vocabulary and nodes
 
-Register every node kind and every edge kind before use.
+Register every node kind and edge kind before use.
 
 ```
 flygraph vocab add task
@@ -64,11 +64,9 @@ flygraph node unset-kind --key t2 --kind done
 flygraph node history --key t1
 ```
 
-A create, set-kind, unset-kind, retire, acquire, or transfer write returns a log-assigned integer `id`. Use that `id` later. `--key KEY` names a node on `node create`, `node get`, `node list`, `node set-kind`, `node unset-kind`, `node retire`, and `node history`. `--kind KIND=VALUE` sets that kind value. Repeat `--kind` to write more than one kind. A value that starts with `--` needs `--value=--TEXT`. `--value-file PATH` and `--value-file -` keep a trailing newline. `--value TEXT` does not add a newline.
+A create, set-kind, unset-kind, retire, acquire, or transfer write returns a log-assigned integer `id`. `--key KEY` names a node on `node create`, `node get`, `node list`, `node set-kind`, `node unset-kind`, `node retire`, and `node history`. `--kind KIND=VALUE` sets that kind value. Repeat `--kind` to write more than one kind. A value that starts with `--` needs `--value=--TEXT`. `--value-file PATH` and `--value-file -` keep a trailing newline. `--value TEXT` does not add a newline.
 
 `node list --kind` keeps nodes that have that kind. Repeat `--kind` to keep nodes that have any named kind. `--all-of` keeps nodes that have every named kind. `--exclude-kind` drops that kind and wins over `--kind`. `--value TEXT` matches exact kind text. `--value-kind KIND` limits that match to one kind.
-
-Put related node ids on typed edges. Keep descriptive text in `--value`.
 
 ## Edges
 
@@ -82,7 +80,7 @@ flygraph edge list --src-key t1
 
 ## Ready work
 
-Bare `node ready` treats every active edge kind as a blocker. That default is the specified rule. On a graph with more than one edge kind, always pass `--depends-on KIND`.
+Bare `node ready` treats every active edge kind as a blocker. With more than one edge kind, always pass `--depends-on KIND`.
 
 `--done-kind KIND` lets a live `dst` with that kind unblock dependants and drops nodes that carry that kind from the ready list.
 
@@ -114,7 +112,7 @@ flygraph --as-of 2 node list
 flygraph batch < ops.json
 ```
 
-`batch` reads a JSON array or one JSON object per line on stdin. `ops.json` holds that payload. Each object needs `"op"` and that op's fields. A batch op can name a node with `node`, `nodeKey`, or `nodeOp`, and an edge endpoint with `src` / `srcKey` / `srcOp` and `dst` / `dstKey` / `dstOp`. `--expect-last-id N` refuses the batch when the last event id is not `N`. `batch --replay` writes each op at that op's `time`. Create the target store with `--now` equal to the source genesis time before `batch --replay`.
+`batch` reads a JSON array or one JSON object per line on stdin. Each object needs `"op"` and that op's fields. A batch op can name a node with `node`, `nodeKey`, or `nodeOp`, and an edge endpoint with `src` / `srcKey` / `srcOp` and `dst` / `dstKey` / `dstOp`. `--expect-last-id N` refuses the batch when the last event id is not `N`. `batch --replay` writes each op at that op's `time`. Create the target store with `--now` equal to the source genesis time before `batch --replay`.
 
 | CLI command | `op` | Fields |
 |---|---|---|
@@ -142,7 +140,9 @@ flygraph batch < ops.json
 | 5 | An invariant fails. |
 | 6 | A storage fault occurs. |
 
-On exit 3, match `category` or `exit`. An id lookup writes `kind` as `store`, `node`, `edge`, `claim`, `event`, or `key`. `flygraph entity ID` writes the entity type of that id.
+Match `category` or `exit`. On exit 3, an id lookup writes `kind` as `store`, `node`, `edge`, `claim`, `event`, or `key`. `kind` is an entity type, not a vocabulary kind name. `flygraph entity ID` writes that type.
+
+Kind-name write rejects (`kindInactive`, `kindUnknown`, `kindAlreadyRetired`, `kindWasRetired`, `kindExists`, `nodeKindNotPresent`) write `kindName`. `message` writes the code plus that name (`kindInactive status`). Key-name write rejects (`keyExists`, `keyWasRetired`) write `key`. `message` writes the code plus that key (`keyExists t/1`).
 
 ## Agent workflow
 
