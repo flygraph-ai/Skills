@@ -1,0 +1,19 @@
+{
+  "name": "flygraph",
+  "owner": {
+    "name": "flygraph-ai"
+  },
+  "metadata": {
+    "description": "Agent skills for Flygraph."
+  },
+  "plugins": [
+    {
+      "name": "flygraph",
+      "source": "./",
+      "description": "Agent skill for the flygraph 2.x CLI.",
+      "version": "2.2.0",
+      "strict": false,
+      "skills": ["./skills/flygraph"]
+    }
+  ]
+}

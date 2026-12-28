@@ -1,0 +1,10 @@
+{
+  "name": "@flygraph-ai/skills",
+  "version": "2.2.0",
+  "private": true,
+  "license": "MIT",
+  "keywords": ["pi-package"],
+  "pi": {
+    "skills": ["./skills"]
+  }
+}
