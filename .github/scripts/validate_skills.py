@@ -187,7 +187,7 @@ def check_no_plugin_json(failures: Failures) -> None:
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [name for name in dirnames if name != ".git"]
         for filename in filenames:
-            if filename == "plugin.json":
+            if filename.lower() == "plugin.json":
                 found.append(rel(Path(dirpath) / filename))
     if found:
         failures.add("plugin.json files are not allowed: " + ", ".join(sorted(found)))
