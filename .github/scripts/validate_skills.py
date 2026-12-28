@@ -51,6 +51,9 @@ def load_json(path: Path, failures: Failures) -> object | None:
         return None
     try:
         return json.loads(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError as exc:
+        failures.add(f"{rel(path)} is not valid UTF-8: {exc}")
+        return None
     except json.JSONDecodeError as exc:
         failures.add(f"{rel(path)} is not valid JSON: {exc}")
         return None
@@ -95,11 +98,35 @@ def skill_dirs(failures: Failures) -> list[Path]:
         return []
     dirs: list[Path] = []
     for entry in sorted(SKILLS_DIR.iterdir(), key=lambda p: p.name):
+        if entry.is_symlink():
+            failures.add(f"skills/{entry.name} must not be a symlink")
+            continue
         if entry.is_dir():
             dirs.append(entry)
+            continue
+        failures.add(
+            f"skills/ must contain only <name>/SKILL.md entries; extra path: skills/{entry.name}"
+        )
     if not dirs:
         failures.add("skills/ has no skill subdirectories")
     return dirs
+
+
+def check_skills_payload(dirs: list[Path], failures: Failures) -> None:
+    for skill_dir in dirs:
+        extras: list[str] = []
+        skill_md = skill_dir / "SKILL.md"
+        if skill_md.is_symlink():
+            failures.add(f"{rel(skill_md)} must not be a symlink")
+        for child in sorted(skill_dir.iterdir(), key=lambda p: p.name):
+            if child.name == "SKILL.md" and child.is_file() and not child.is_symlink():
+                continue
+            extras.append(f"skills/{skill_dir.name}/{child.name}")
+        if extras:
+            failures.add(
+                "skills/<name>/ must contain only SKILL.md; extra path(s): "
+                + ", ".join(extras)
+            )
 
 
 def check_skill_files(dirs: list[Path], failures: Failures) -> None:
@@ -113,7 +140,11 @@ def check_skill_files(dirs: list[Path], failures: Failures) -> None:
             failures.add(
                 f"{rel(skill_md)} is {size} bytes; must be strictly < {MAX_SKILL_BYTES} bytes"
             )
-        text = skill_md.read_text(encoding="utf-8")
+        try:
+            text = skill_md.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            failures.add(f"{rel(skill_md)} is not valid UTF-8: {exc}")
+            continue
         fields = parse_frontmatter(text)
         if fields is None:
             failures.add(f"{rel(skill_md)} does not start with YAML frontmatter (--- ... ---)")
@@ -290,6 +321,7 @@ def check_package_json(failures: Failures) -> None:
 def main() -> int:
     failures = Failures()
     dirs = skill_dirs(failures)
+    check_skills_payload(dirs, failures)
     check_skill_files(dirs, failures)
     check_no_plugin_json(failures)
     check_marketplace(dirs, failures)
