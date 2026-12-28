@@ -40,7 +40,7 @@ flygraph init
 flygraph --dir ./store init
 ```
 
-`--version` on 2.x writes `{"ok":true,"name":"flygraph","version":"2.2.0"}`. `status` and `store` return the same metadata, including `formatVersion`. A missing store is exit 3. A version 1 log is `badVersion`. A directory with `flygraph.db`, with or without `log`, is a legacy 0.x store: every command returns exit 2 `legacyStore`. Version 2 does not convert that store. The 0.2.0 and 1.x recipes are in `docs/guide.md`.
+`--version` on 2.x writes `{"ok":true,"name":"flygraph","version":"2.2.1"}`. `status` and `store` return the same metadata, including `formatVersion`. A missing store is exit 3. A version 1 log is `badVersion`. A directory with `flygraph.db`, with or without `log`, is a legacy 0.x store: every command returns exit 2 `legacyStore`. Version 2 does not convert that store. The 0.2.0 and 1.x recipes are in `docs/guide.md`.
 
 `--now MS` sets Unix milliseconds. Use `--now` in tests. `--wait MS` waits for the store lock. Without `--now`, claim observers use the `--as-of` checkpoint time. Write commands refuse `--as-of`.
 
