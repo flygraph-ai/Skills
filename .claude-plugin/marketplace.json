@@ -14,6 +14,14 @@
       "version": "2.2.1",
       "strict": false,
       "skills": ["./skills/flygraph"]
+    },
+    {
+      "name": "flygraph-research",
+      "source": "./",
+      "description": "Research starter vocabulary for the flygraph 2.x CLI. Requires the flygraph skill.",
+      "version": "2.2.1",
+      "strict": false,
+      "skills": ["./skills/flygraph-research"]
     }
   ]
 }
