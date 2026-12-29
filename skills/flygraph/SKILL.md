@@ -8,7 +8,7 @@ compatibility: Requires the flygraph 2.x CLI on macOS, Linux, or Windows. Keep t
 # flygraph
 
 Preflight. Before the first write, run `flygraph --version` and `flygraph status`.
-Version 0.2.0 prints plain text. Version 2.x prints JSON. Stop when the binary is not 2.x, or when `status` reports `badVersion` or a legacy `flygraph.db` hint. When `status` reports a missing store and no legacy hint, run `flygraph init`.
+Version 0.2.0 prints plain text. Version 2.x prints JSON. Stop when the binary is not 2.x, or when `status` reports `badVersion` or a legacy `flygraph.db` hint. When `status` reports a missing store and no legacy hint, run `flygraph init`. Retired values stay readable through `--as-of` and history, so a stored secret cannot be removed.
 
 Flygraph is an append-only event log. The live view is a typed, leased directed multigraph folded from that log. The agent is the controller. The program has no daemon, query language, or built-in traversal.
 
@@ -76,7 +76,7 @@ flygraph edge list --kind depends
 flygraph edge list --src-key t1
 ```
 
-`edge record SRC DST KIND` records a typed edge. The `src` node depends on the `dst` node when that kind is a blocker. `--src-key KEY` and `--dst-key KEY` name endpoints. `--key` on `edge record` is `unexpectedFlag`. A second live edge with the same `src`, `dst`, and kind is `edgeExists`. `edge list` and `edge get` write integer `src`/`dst` and `srcKey`/`dstKey`.
+`edge record SRC DST KIND` records a typed edge. The `src` node depends on the `dst` node when that kind is a blocker. `--src-key KEY` and `--dst-key KEY` name endpoints. A second live edge with the same `src`, `dst`, and kind is `edgeExists`. `edge list` and `edge get` write integer `src`/`dst` and `srcKey`/`dstKey`.
 
 ## Ready work
 
@@ -97,10 +97,9 @@ An active edge blocks `src` when `--depends-on` is empty or contains that edge k
 ```
 flygraph claim acquire --node-key t1 agent-a --ttl-ms 60000
 flygraph claim list --node-key t1
-flygraph claim acquire --node-key t2 agent-a --ttl-ms 60000
 ```
 
-`claim acquire` and `claim transfer` need exactly one of `--expires-at MS` or `--ttl-ms MS`. `--node-key KEY` names the node. `--key` on `claim acquire` is `unexpectedFlag`. `claim transfer` retires the old claim and writes a new claim id. `claim get` writes `leased`, `expired`, or `retired`. `node retire` drops that node's leases from `claim list`. `--as-of` before the retire still lists them. `claim get` still returns the stored row.
+`claim acquire` and `claim transfer` need exactly one of `--expires-at MS` or `--ttl-ms MS`. `--node-key KEY` names the node. `claim transfer` retires the old claim and writes a new claim id. `claim get` writes `leased`, `expired`, or `retired`. `node retire` drops that node's leases from `claim list`. `--as-of` before the retire still lists them. `claim get` still returns the stored row.
 
 Complete leased work in this order: `claim list`, `claim retire CLAIM`, then `node set-kind` with the done kind, or `node retire` when the node must leave the live set.
 
@@ -111,6 +110,8 @@ flygraph event list --tail 10
 flygraph --as-of 2 node list
 flygraph batch < ops.json
 ```
+
+`event list --after ID` returns only the events after `ID`.
 
 `batch` reads a JSON array or one JSON object per line on stdin. Each object needs `"op"` and that op's fields. A batch op can name a node with `node`, `nodeKey`, or `nodeOp`, and an edge endpoint with `src` / `srcKey` / `srcOp` and `dst` / `dstKey` / `dstOp`. `--expect-last-id N` refuses the batch when the last event id is not `N`. `batch --replay` writes each op at that op's `time`. Create the target store with `--now` equal to the source genesis time before `batch --replay`.
 
@@ -146,4 +147,4 @@ Kind-name write rejects (`kindInactive`, `kindUnknown`, `kindAlreadyRetired`, `k
 
 ## Agent workflow
 
-Run the preflight. Then use the 12 ops as the work requires: `vocab add`, `node create --key`, `edge record`, `node ready --depends-on KIND`, `claim acquire` with `--expires-at MS` or `--ttl-ms MS`, `node set-kind`, `claim retire`, and `--as-of` or `event list`. Pass `--wait MS` when another writer may hold the lock. Mental-model moves are legal on any domain.
+Run the preflight. Then use the 12 ops as the work requires: `vocab add`, `node create --key`, `edge record`, `node ready --depends-on KIND`, `claim acquire` with `--expires-at MS` or `--ttl-ms MS`, `node set-kind`, `claim retire`, and `--as-of` or `event list`. Pass `--wait MS` when another writer may hold the lock.
