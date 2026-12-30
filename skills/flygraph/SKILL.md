@@ -64,7 +64,7 @@ flygraph node unset-kind --key t2 --kind done
 flygraph node history --key t1
 ```
 
-Each write except `batch` returns a log-assigned integer `id`. `--key KEY` names a node on these `node` commands: `create`, `get`, `list`, `set-kind`, `unset-kind`, `retire`, and `history`. `--kind KIND=VALUE` sets that kind value. Repeat `--kind` to write more than one kind. A value that starts with `--` needs `--value=--TEXT`. `--value-file PATH` and `--value-file -` keep a trailing newline. `--value TEXT` does not add a newline.
+Each write except `init` and `batch` returns a log-assigned integer `id`. `--key KEY` names a node on these `node` commands: `create`, `get`, `list`, `set-kind`, `unset-kind`, `retire`, and `history`. `--kind KIND=VALUE` sets that kind value. Repeat `--kind` to write more than one kind. A value that starts with `--` needs `--value=--TEXT`. `--value-file PATH` and `--value-file -` keep a trailing newline. `--value TEXT` does not add a newline.
 
 `node list --kind` keeps nodes that have that kind. Repeat `--kind` to keep nodes that have any named kind. `--all-of` keeps nodes that have every named kind. `--exclude-kind` drops that kind and wins over `--kind`. `--value TEXT` matches exact kind text. `--value-kind KIND` limits that match to one kind.
 
