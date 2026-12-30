@@ -8,7 +8,7 @@ compatibility: Requires the flygraph 2.x CLI on macOS, Linux, or Windows. Keep t
 # flygraph
 
 Preflight. Before the first write, run `flygraph --version`.
-Version 0.2.0 prints plain text. Version 2.x prints JSON. Stop when the binary is not 2.x. Run `flygraph init`. Stop when `init` reports `badVersion` or a legacy `flygraph.db` hint. `init` creates a missing store, or opens an existing 2.x store and keeps its data. Retired values stay readable through `--as-of` and history, so a stored secret cannot be removed.
+Version 0.2.0 prints plain text. Version 2.x prints JSON. Stop when the binary is not 2.x. Run `flygraph init`. Stop when `init` reports `badVersion` or a legacy `flygraph.db` hint. `init` creates a missing store, or opens an existing 2.x store for writing. A write open truncates a torn tail and recreates a missing `lock` with no report. To detect damage, run `status` before `init`. Retired values stay readable through `--as-of` and history, so a stored secret cannot be removed.
 
 Flygraph is an append-only event log. The live view is a typed, leased directed multigraph folded from that log. The agent is the controller. The program has no daemon, query language, or built-in traversal.
 
@@ -21,13 +21,13 @@ Flygraph is an append-only event log. The live view is a typed, leased directed 
 - **Arbitrary lease targets.** `claim acquire` leases any live node to coordinate concurrent callers.
 - **Deterministic `--as-of` cuts.** `--as-of ID` reads the exact prefix state after event `ID` without mutating the log. Map a timestamp to an id with `event list`. Pass `--now MS` to evaluate lease expiry at that clock.
 
-The default store is `$CWD/.flygraph/`. `--dir PATH` selects another store. JSON is the default stdout. Errors are JSON on stderr. Run each command as one process. Read the JSON object and the exit code.
+The default store is `$CWD/.flygraph/`. There is no parent search. In a subdirectory, pass `--dir PATH` for the project store. JSON is the default stdout. Errors are JSON on stderr. Run each command as one process. Read the JSON object and the exit code.
 
 Read `flygraph --help` and `flygraph GROUP SUBCOMMAND --help` for flags. Read `docs/guide.md` for migration, topology examples, and the command reference.
 
 ## Permissions
 
-Agent hosts often ask before each shell command. Allow the `flygraph` command prefix. In Claude Code, allow `Bash(flygraph:*)`. Run `flygraph` as its own process. A pipe such as `flygraph node list | jq` does not match that allow rule.
+Agent hosts often ask before each shell command. Allow the `flygraph` command prefix. In Claude Code, allow `Bash(flygraph:*)`. A pipe such as `flygraph node list | jq` does not match that allow rule.
 
 ## Store
 
@@ -40,7 +40,7 @@ flygraph status
 flygraph --dir ./store init
 ```
 
-`--version` on 2.x writes `{"ok":true,"name":"flygraph","version":"2.2.1"}`. `status` and `store` return the same metadata, including `formatVersion`. A missing store is exit 3. A version 1 log is `badVersion`. A directory with `flygraph.db`, with or without `log`, is a legacy 0.x store: every command returns exit 2 `legacyStore`. Version 2 does not convert that store. The 0.2.0 and 1.x recipes are in `docs/guide.md`.
+`status` and `store` return the same metadata, including `formatVersion`. A missing store is exit 3. A version 1 log is `badVersion`. A directory with `flygraph.db`, with or without `log`, is a legacy 0.x store: every command returns exit 2 `legacyStore`. Version 2 does not convert that store. The 0.2.0 and 1.x recipes are in `docs/guide.md`.
 
 `--now MS` sets Unix milliseconds. Use `--now` in tests. `--wait MS` waits for the store lock. Without `--now`, claim observers use the `--as-of` checkpoint time. Write commands refuse `--as-of`.
 
@@ -64,7 +64,7 @@ flygraph node unset-kind --key t2 --kind done
 flygraph node history --key t1
 ```
 
-A create, set-kind, unset-kind, retire, acquire, or transfer write returns a log-assigned integer `id`. `--key KEY` names a node on these `node` commands: `create`, `get`, `list`, `set-kind`, `unset-kind`, `retire`, and `history`. `--kind KIND=VALUE` sets that kind value. Repeat `--kind` to write more than one kind. A value that starts with `--` needs `--value=--TEXT`. `--value-file PATH` and `--value-file -` keep a trailing newline. `--value TEXT` does not add a newline.
+Each write except `batch` returns a log-assigned integer `id`. `--key KEY` names a node on these `node` commands: `create`, `get`, `list`, `set-kind`, `unset-kind`, `retire`, and `history`. `--kind KIND=VALUE` sets that kind value. Repeat `--kind` to write more than one kind. A value that starts with `--` needs `--value=--TEXT`. `--value-file PATH` and `--value-file -` keep a trailing newline. `--value TEXT` does not add a newline.
 
 `node list --kind` keeps nodes that have that kind. Repeat `--kind` to keep nodes that have any named kind. `--all-of` keeps nodes that have every named kind. `--exclude-kind` drops that kind and wins over `--kind`. `--value TEXT` matches exact kind text. `--value-kind KIND` limits that match to one kind.
 
@@ -76,7 +76,7 @@ flygraph edge list --kind depends
 flygraph edge list --src-key t1
 ```
 
-`edge record SRC DST KIND` records a typed edge. The `src` node depends on the `dst` node when that kind is a blocker. `--src-key KEY` and `--dst-key KEY` name endpoints. A second live edge with the same `src`, `dst`, and kind is `edgeExists`. `edge list` and `edge get` write integer `src`/`dst` and `srcKey`/`dstKey`. `batch` writes many ops in one call. See Batch and history.
+`edge record SRC DST KIND` records a typed edge. The `src` node depends on the `dst` node when that kind is a blocker. `--src-key KEY` and `--dst-key KEY` name endpoints. A second live edge with the same `src`, `dst`, and kind is `edgeExists`. `edge list` and `edge get` write integer `src`/`dst` and `srcKey`/`dstKey`. `batch` writes many ops in one call.
 
 ## Ready work
 
@@ -147,4 +147,4 @@ Kind-name write rejects (`kindInactive`, `kindUnknown`, `kindAlreadyRetired`, `k
 
 ## Agent workflow
 
-Run the preflight. Then use the 12 ops as the work requires: `vocab add`, `node create --key`, `edge record`, `node ready --depends-on KIND`, `claim acquire` with `--expires-at MS` or `--ttl-ms MS`, `node set-kind`, `claim retire`, and `--as-of` or `event list`. Pass `--wait MS` when another writer may hold the lock. `batch` writes many ops in one call. See Batch and history.
+Run the preflight. Then use the 12 ops as the work requires: `vocab add`, `node create --key`, `edge record`, `node ready --depends-on KIND`, `claim acquire` with `--expires-at MS` or `--ttl-ms MS`, `node set-kind`, `claim retire`, and `--as-of` or `event list`. Pass `--wait MS` when another writer may hold the lock. `batch` writes many ops in one call.
