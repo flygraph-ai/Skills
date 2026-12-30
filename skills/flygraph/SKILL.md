@@ -8,7 +8,7 @@ compatibility: Requires the flygraph 2.x CLI on macOS, Linux, or Windows. Keep t
 # flygraph
 
 Preflight. Before the first write, run `flygraph --version`.
-Version 0.2.0 prints plain text. Version 2.x prints JSON. Stop when the binary is not 2.x. Run `flygraph init`. Stop when `init` reports `badVersion` or a legacy `flygraph.db` hint. `init` creates a missing store, or opens an existing 2.x store for writing. A write open truncates a torn tail and recreates a missing `lock` with no report. To detect damage, run `status` before `init`. Retired values stay readable through `--as-of` and history, so a stored secret cannot be removed.
+Version 0.2.0 prints plain text. Version 2.x prints JSON. Stop when the binary is not 2.x. Run `flygraph init`. Stop when `init` reports `badVersion` or a legacy `flygraph.db` hint. `init` creates a missing store, or opens an existing 2.x store for writing. A write open truncates a torn tail and recreates a missing `lock` with no report. To detect damage in an existing store, run `status` first. Exit 6 reports damage. Retired values stay readable through `--as-of` and history, so a stored secret cannot be removed.
 
 Flygraph is an append-only event log. The live view is a typed, leased directed multigraph folded from that log. The agent is the controller. The program has no daemon, query language, or built-in traversal.
 
@@ -21,7 +21,7 @@ Flygraph is an append-only event log. The live view is a typed, leased directed 
 - **Arbitrary lease targets.** `claim acquire` leases any live node to coordinate concurrent callers.
 - **Deterministic `--as-of` cuts.** `--as-of ID` reads the exact prefix state after event `ID` without mutating the log. Map a timestamp to an id with `event list`. Pass `--now MS` to evaluate lease expiry at that clock.
 
-The default store is `$CWD/.flygraph/`. There is no parent search. In a subdirectory, pass `--dir PATH` for the project store. JSON is the default stdout. Errors are JSON on stderr. Run each command as one process. Read the JSON object and the exit code.
+The default store is `$CWD/.flygraph/`. There is no parent search. In a subdirectory, pass `--dir` with the path of the project `.flygraph/`. JSON is the default stdout. Errors are JSON on stderr. Run each command as one process. Read the JSON object and the exit code.
 
 Read `flygraph --help` and `flygraph GROUP SUBCOMMAND --help` for flags. Read `docs/guide.md` for migration, topology examples, and the command reference.
 
@@ -31,7 +31,7 @@ Agent hosts often ask before each shell command. Allow the `flygraph` command pr
 
 ## Store
 
-Install the `flygraph` 2.x binary from `https://github.com/flygraph-ai/flygraph/releases`. Put it on `PATH`. Keep `.flygraph/` out of version control.
+Install the `flygraph` 2.x binary from `https://github.com/flygraph-ai/flygraph/releases`. Keep `.flygraph/` out of version control.
 
 ```
 flygraph --version
@@ -40,7 +40,7 @@ flygraph status
 flygraph --dir ./store init
 ```
 
-`status` and `store` return the same metadata, including `formatVersion`. A missing store is exit 3. A version 1 log is `badVersion`. A directory with `flygraph.db`, with or without `log`, is a legacy 0.x store: every command returns exit 2 `legacyStore`. Version 2 does not convert that store. The 0.2.0 and 1.x recipes are in `docs/guide.md`.
+`status` and `store` return the same metadata. A missing store is exit 3. A version 1 log is `badVersion`. A directory with `flygraph.db`, with or without `log`, is a legacy 0.x store: every command returns exit 2 `legacyStore`. Version 2 does not convert that store. The 0.2.0 and 1.x recipes are in `docs/guide.md`.
 
 `--now MS` sets Unix milliseconds. Use `--now` in tests. `--wait MS` waits for the store lock. Without `--now`, claim observers use the `--as-of` checkpoint time. Write commands refuse `--as-of`.
 
