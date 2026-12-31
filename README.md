@@ -4,7 +4,7 @@ Agent skills for Flygraph.
 
 ## Skills
 
-- `skills/flygraph/SKILL.md`: CLI skill for `flygraph` 2.x.
+- `skills/flygraph/SKILL.md`: CLI skill for `flygraph` 3.x.
 
 ## Install
 

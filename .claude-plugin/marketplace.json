@@ -10,8 +10,8 @@
     {
       "name": "flygraph",
       "source": "./",
-      "description": "Agent skill for the flygraph 2.x CLI.",
-      "version": "2.2.1",
+      "description": "Agent skill for the flygraph 3.x CLI.",
+      "version": "3.0.0",
       "strict": false,
       "skills": ["./skills/flygraph"]
     }
