@@ -9,11 +9,11 @@ compatibility: Requires the flygraph 3.x CLI on macOS, Linux, or Windows. Keep t
 
 Preflight. Before the first write, run `flygraph --version`.
 Version 0.2.0 prints plain text. Version 3.x prints JSON. Stop when the binary is not 3.x.
-Run `flygraph status` first. The default store is `$CWD/.flygraph/`; there is no parent search. `init` in a subdirectory creates a second store. In a subdirectory, pass `--dir PATH` (the project `.flygraph/`) to every command.
+Run `flygraph status`. The default store is `$CWD/.flygraph/`; there is no parent search. `init` in a subdirectory creates a second store. In a subdirectory, pass `--dir PATH` (the project `.flygraph/`) to every command.
 
-- Exit 0: run `flygraph init`.
+- Exit 0: the store is ready.
 - Exit 3 `notFound`: the store is missing, or `detail` `headerOnly` means a log with a header and no genesis event. Run `flygraph init`.
-- Exit 6 `torn` or `lockMissing`: if `hint` is `run flygraph init to repair the store` (with `--dir`: `run flygraph --dir 'PATH' init to repair the store`), run `flygraph init`, then `flygraph status`. Stop on hint `the lock file is absent`.
+- Exit 6 `torn` or `lockMissing`: if `hint` is `run flygraph init to repair the store` (with `--dir`: `run flygraph --dir 'PATH' init to repair the store`), run that command, then `flygraph status` with the same `--dir`. Stop on hint `the lock file is absent`.
 - Stop on `badVersion`, exit 2 `legacyStore`, and every other failure, including `init` exit 6 and a failed following `status`.
 
 Pass `--wait 1000` to concurrent `init` commands.
@@ -139,11 +139,11 @@ JSON
 | Code | Meaning |
 |---|---|
 | 0 | The command succeeds. |
-| 2 | The command line is not valid. |
+| 2 | Arguments or batch input are invalid, or the store is legacy. |
 | 3 | The store, a header-only log, or the id is not found. |
 | 4 | A conflict occurs. |
 | 5 | An invariant fails. |
-| 6 | A storage fault occurs. A read finds a torn tail, or a log without `lock`. |
+| 6 | A storage fault occurs: a torn tail on a read or header-only write, or no `lock` on a read. |
 
 Match `category` or `exit`. On exit 3, an id lookup writes `kind` as `store`, `node`, `edge`, `claim`, `event`, or `key`. `kind` is an entity type, not a vocabulary kind name. `flygraph entity ID` writes that type.
 
